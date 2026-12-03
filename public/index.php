@@ -13,7 +13,42 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../src/validate.php';
 
-// TODO: implement the form handling here.
+$name = '';
+$email = '';
+$message = '';
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $name = trim((string) ($_POST['name'] ?? ''));
+    $email = trim((string) ($_POST['email'] ?? ''));
+    $message = trim((string) ($_POST['message'] ?? ''));
+
+    if (!validate_required($name)) {
+        $errors['name'] = 'Name is required.';
+    } elseif (!validate_length($name, 2, 60)) {
+        $errors['name'] = 'Name must be 2-60 characters.';
+    }
+
+    if (!validate_email($email)) {
+        $errors['email'] = 'Email is invalid.';
+    }
+
+    if (!validate_required($message)) {
+        $errors['message'] = 'Message is required.';
+    } elseif (!validate_length($message, 10, 1000)) {
+        $errors['message'] = 'Message must be 10-1000 characters.';
+    }
+
+    if (empty($errors)) {
+        header('Location: success.php', true, 303);
+        exit;
+    }
+}
+
+function e(string $v): string
+{
+    return htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -23,12 +58,18 @@ require_once __DIR__ . '/../src/validate.php';
 </head>
 <body>
   <h1>Contact Us</h1>
-  <!-- TODO: render the form, inline errors, and repopulated values -->
   <form method="post" action="index.php">
-    <label>Name <input type="text" name="name"></label><br>
-    <label>Email <input type="email" name="email"></label><br>
-    <label>Message <textarea name="message"></textarea></label><br>
+    <label>Name <input type="text" name="name" value="<?= e($name) ?>"></label>
+    <?php if (isset($errors['name'])): ?><span class="error"><?= e($errors['name']) ?></span><?php endif; ?><br>
+
+    <label>Email <input type="email" name="email" value="<?= e($email) ?>"></label>
+    <?php if (isset($errors['email'])): ?><span class="error"><?= e($errors['email']) ?></span><?php endif; ?><br>
+
+    <label>Message <textarea name="message"><?= e($message) ?></textarea></label>
+    <?php if (isset($errors['message'])): ?><span class="error"><?= e($errors['message']) ?></span><?php endif; ?><br>
+
     <button type="submit">Send</button>
   </form>
+ 
 </body>
 </html>
